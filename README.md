@@ -35,6 +35,17 @@ Your data (sites, datasets, charts, outbox, secrets) lives in `%USERPROFILE%\ARG
 
 macOS/Linux/WSL: same steps with `bash setup/install.sh`.
 
+## Use ARGUS from the website (any device)
+
+The site at **https://kywils21.github.io/ARGUS-2.0/** (this repo's `docs/` folder on GitHub Pages) is only the interface. ARGUS itself still runs on your computer; the site talks to it through Hermes's API server, which [Tailscale Funnel](https://tailscale.com/download/windows) (free) gives a fixed `https://….ts.net` address.
+
+1. Install Tailscale and sign in.
+2. Run `powershell -ExecutionPolicy Bypass -File setup\web-access.ps1`. It turns on the API server with a random access key, allows browser requests only from `kywils21.github.io`, and starts the Funnel.
+3. Keep `hermes gateway` running.
+4. Open the site, click **Connect**, and paste the address and key the script printed.
+
+The key gives full control of ARGUS (including its terminal) to whoever has it. Don't share it; replace it with `web-access.ps1 -NewKey` if it leaks. The site works only while your computer is on and `hermes gateway` is running.
+
 ## Daily use
 
 Talk to ARGUS in `hermes` (or the Hermes desktop app). Examples:

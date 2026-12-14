@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<meta name="robots" content="noindex">
+<title>ARGUS</title>
+<style>
+  :root {
+    --bg: #05080d; --panel: #0b1119; --panel2: #101823; --line: #1c2a3a;
+    --text: #d8e3ee; --dim: #7f93a8; --accent: #3fd0ff; --accent2: #1a8fbf;
+    --ok: #3ddc97; --warn: #ffb547; --bad: #ff5c6c;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .logo { font: 700 16px var(--mono); letter-spacing: .28em; color: var(--accent); }
+  .status { display: flex; align-items: center; gap: 6px; font: 12px var(--mono); color: var(--dim); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .spacer { flex: 1; }
+  button { font: 13px var(--sans); color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent2); }
+  button.primary { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px 8px; }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  .msg { margin: 0 0 18px; }
+  .who { font: 11px var(--mono); letter-spacing: .14em; color: var(--dim); margin-bottom: 4px; }
+  .msg.user .bubble { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; }
+  .msg.argus .who { color: var(--accent); }
+  .bubble p { margin: 0 0 10px; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul, .bubble ol { margin: 4px 0 10px; padding-left: 22px; }
+  .bubble code { font: 13px var(--mono); background: #0f1a26; padding: 1px 5px; border-radius: 4px; }
+  .bubble pre { background: #0a131c; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+  .bubble pre code { background: none; padding: 0; }
+  .bubble a { color: var(--accent); }
+  .bubble h1, .bubble h2, .bubble h3 { font-size: 15px; margin: 12px 0 6px; color: #fff; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { font: 12px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .chip.running { color: var(--accent); border-color: var(--accent2); }
+  .err { color: var(--bad); }
+  .cursor::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 820px; padding: 0 16px; }
+  .quick button { font-size: 12px; color: var(--dim); }
+  footer { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  form.send { display: flex; gap: 8px; max-width: 820px; margin: 0 auto; }
+  textarea { flex: 1; resize: none; min-height: 44px; max-height: 200px; font: 15px/1.45 var(--sans); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent2); }
+  .empty { text-align: center; color: var(--dim); margin-top: 12vh; }
+  .empty .big { font: 700 34px var(--mono); letter-spacing: .4em; color: var(--accent); margin-bottom: 8px; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 20px; width: min(460px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin: 0 0 12px; font-size: 16px; }
+  label { display: block; font-size: 12px; color: var(--dim); margin: 12px 0 4px; }
+  input[type=text], input[type=password] { width: 100%; font: 14px var(--mono); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  .hint { font-size: 12px; color: var(--dim); margin-top: 10px; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ARGUS</div>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">not connected</span></div>
+  <div class="spacer"></div>
+  <button id="newChat" title="Start a new conversation">New chat</button>
+  <button id="openSettings">Connect</button>
+</header>
+
+<main id="main"><div class="wrap" id="log">
+  <div class="empty" id="empty"><div class="big">ARGUS</div>Connect to your computer to start.</div>
+</div></main>
+
+<div class="quick" id="quick">
+  <button data-q="What's due this week on Canvas?">Canvas this week</button>
+  <button data-q="Summarize my unread email and flag anything that needs a reply.">Inbox summary</button>
+  <button data-q="What's on my calendar for the next 3 days?">Next 3 days</button>
+  <button data-q="Give me my morning briefing: calendar today, Canvas deadlines this week, and important unread email.">Briefing</button>
+  <button data-q="List my websites and anything waiting in the approval outbox.">Sites + outbox</button>
+</div>
+
+<footer>
+  <form class="send" id="sendForm">
+    <textarea id="input" rows="1" placeholder="Message ARGUS…" autocomplete="off"></textarea>
+    <button class="primary" id="sendBtn" type="submit">Send</button>
+  </form>
+</footer>
+
+<dialog id="settings">
+  <h2>Connect to ARGUS</h2>
+  <label for="url">Server address (from setup\web-access.ps1)</label>
+  <input type="text" id="url" placeholder="https://your-pc.your-tailnet.ts.net" spellcheck="false">
+  <label for="key">Access key</label>
+  <input type="password" id="key" placeholder="API_SERVER_KEY" spellcheck="false">
+  <div class="check"><input type="checkbox" id="remember"><span>Remember on this device</span></div>
+  <div class="hint">The key gives full control of ARGUS on your computer. Only tick "remember" on your own devices.</div>
+  <div class="hint" id="testResult"></div>
+  <div class="row">
+    <button id="disconnect" type="button">Forget</button>
+    <button id="cancel" type="button">Close</button>
+    <button class="primary" id="save" type="button">Connect</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k) ?? localStorage.getItem(k); } catch { return null; } },
+    set(k, v, persist) {
+      try {
+        sessionStorage.setItem(k, v);
+        if (persist) localStorage.setItem(k, v); else localStorage.removeItem(k);
+      } catch {}
+    },
+    del(k) { try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch {} },
+  };
+
+  let cfg = { url: store.get("argus_url") || "", key: store.get("argus_key") || "" };
+  let model = "hermes-agent";
+  let sessionId = store.get("argus_session") || newSessionId();
+  let controller = null;
+
+  function newSessionId() {
+    const id = "web-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
+    store.set("argus_session", id, true);
+    return id;
+  }
+
+  // ---------- safe markdown (escape first, then format) ----------
+  function esc(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function inline(s) {
+    return s
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  }
+  function md(src) {
+    const parts = src.split(/```[^\n]*\n?/);
+    let html = "";
+    parts.forEach((part, i) => {
+      if (i % 2) { html += "<pre><code>" + esc(part.replace(/\n$/, "")) + "</code></pre>"; return; }
+      const lines = esc(part).split("\n");
+      let list = null, para = [];
+      const flushPara = () => { if (para.length) { html += "<p>" + para.map(inline).join("<br>") + "</p>"; para = []; } };
+      const flushList = () => { if (list) { html += `<${list.t}>` + list.items.map(x => "<li>" + inline(x) + "</li>").join("") + `</${list.t}>`; list = null; } };
+      for (const line of lines) {
+        let m;
+        if ((m = line.match(/^\s*[-*•]\s+(.*)/)) || (m = line.match(/^\s*\d+[.)]\s+(.*)/))) {
+          const t = /^\s*\d/.test(line) ? "ol" : "ul";
+          flushPara(); if (list && list.t !== t) flushList();
+          list = list || { t, items: [] }; list.items.push(m[1]);
+        } else if ((m = line.match(/^#{1,4}\s+(.*)/))) {
+          flushPara(); flushList(); html += "<h3>" + inline(m[1]) + "</h3>";
+        } else if (!line.trim()) { flushPara(); flushList(); }
+        else { flushList(); para.push(line); }
+      }
+      flushPara(); flushList();
+    });
+    return html;
+  }
+
+  // ---------- UI helpers ----------
+  const log = $("log"), main = $("main");
+  function scrollDown() { main.scrollTop = main.scrollHeight; }
+  function addMsg(role, text) {
+    $("empty")?.remove();
+    const el = document.createElement("div");
+    el.className = "msg " + role;
+    el.innerHTML = `<div class="who">${role === "user" ? "YOU" : "ARGUS"}</div><div class="tools"></div><div class="bubble"></div>`;
+    el.querySelector(".tools").hidden = true;
+    const b = el.querySelector(".bubble");
+    if (role === "user") b.textContent = text; else b.innerHTML = md(text || "");
+    log.appendChild(el); scrollDown();
+    return el;
+  }
+  function setStatus(state, text) {
+    $("dot").className = "dot " + (state || "");
+    $("statusText").textContent = text;
+  }
+  function busy(on) {
+    $("sendBtn").textContent = on ? "Stop" : "Send";
+    $("sendBtn").classList.toggle("primary", !on);
+  }
+
+  // ---------- connection ----------
+  async function api(path, opts = {}) {
+    const headers = { "Authorization": "Bearer " + cfg.key, ...(opts.headers || {}) };
+    return fetch(cfg.url.replace(/\/+$/, "") + path, { ...opts, headers });
+  }
+  async function testConnection() {
+    if (!cfg.url || !cfg.key) { setStatus("", "not connected"); return false; }
+    try {
+      const r = await api("/v1/models");
+      if (r.status === 401 || r.status === 403) { setStatus("bad", "key rejected"); return false; }
+      if (!r.ok) { setStatus("bad", "error " + r.status); return false; }
+      const j = await r.json();
+      if (j.data && j.data[0] && j.data[0].id) model = j.data[0].id;
+      setStatus("ok", "online");
+      return true;
+    } catch (e) {
+      setStatus("bad", "offline");
+      return false;
+    }
+  }
+
+  // ---------- chat ----------
+  async function send(text) {
+    if (!cfg.url || !cfg.key) { openSettings(); return; }
+    addMsg("user", text);
+    const el = addMsg("argus", "");
+    const bubble = el.querySelector(".bubble"), tools = el.querySelector(".tools");
+    bubble.classList.add("cursor");
+    let out = "";
+    controller = new AbortController();
+    busy(true);
+    try {
+      const r = await api("/v1/chat/completions", {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", "X-Hermes-Session-Id": sessionId },
+        body: JSON.stringify({ model, stream: true, messages: [{ role: "user", content: text }] }),
+      });
+      if (!r.ok) {
+        let detail = "";
+        try { const j = await r.json(); detail = j.error?.message || j.error?.code || JSON.stringify(j); } catch {}
+        if (r.status === 409 && /permission_denied|not_found/.test(detail)) { sessionId = newSessionId(); detail += " (started a new chat; send again)"; }
+        throw new Error(`${r.status} ${detail}`.trim());
+      }
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      let buf = "", event = "message", finish = null, streamErr = null;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, idx).replace(/\r$/, ""); buf = buf.slice(idx + 1);
+          if (!line) { event = "message"; continue; }
+          if (line.startsWith(":")) continue;
+          if (line.startsWith("event:")) { event = line.slice(6).trim(); continue; }
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") continue;
+          let j; try { j = JSON.parse(data); } catch { continue; }
+          if (event === "hermes.tool.progress") {
+            tools.hidden = false;
+            const chip = document.createElement("span");
+            chip.className = "chip running";
+            chip.textContent = `${j.emoji || "⚙"} ${j.label || j.tool}`;
+            tools.querySelectorAll(".running").forEach(c => c.classList.remove("running"));
+            tools.appendChild(chip);
+          } else {
+            const ch = j.choices && j.choices[0];
+            if (j.error) streamErr = j.error.message || j.error;
+            if (ch && ch.delta && ch.delta.content) { out += ch.delta.content; bubble.innerHTML = md(out); }
+            if (ch && ch.finish_reason) finish = ch.finish_reason;
+          }
+          scrollDown();
+        }
+      }
+      tools.querySelectorAll(".running").forEach(c => c.classList.remove("running"));
+      if (streamErr) throw new Error(String(streamErr));
+      if (finish === "error") throw new Error("ARGUS hit an error on your computer. Check the Hermes window.");
+      if (finish === "length") out += "\n\n*(Stopped at its step limit; this is what it found so far.)*";
+      if (!out.trim()) out = "*(No text reply.)*";
+      bubble.innerHTML = md(out);
+      setStatus("ok", "online");
+    } catch (e) {
+      if (e.name === "AbortError") { out += "\n\n*(Stopped.)*"; bubble.innerHTML = md(out); }
+      else {
+        const msg = e instanceof TypeError ? "Can't reach your computer. Is Hermes running (`hermes gateway`) and Tailscale Funnel on?" : e.message;
+        bubble.innerHTML = md(out) + `<p class="err">${esc(msg)}</p>`;
+        if (e instanceof TypeError) setStatus("bad", "offline");
+      }
+    } finally {
+      bubble.classList.remove("cursor");
+      controller = null; busy(false); scrollDown();
+    }
+  }
+
+  // ---------- events ----------
+  const input = $("input");
+  input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; });
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); $("sendForm").requestSubmit(); } });
+  $("sendForm").addEventListener("submit", e => {
+    e.preventDefault();
+    if (controller) { controller.abort(); return; }
+    const t = input.value.trim(); if (!t) return;
+    input.value = ""; input.style.height = "auto";
+    send(t);
+  });
+  $("quick").addEventListener("click", e => { const q = e.target.dataset && e.target.dataset.q; if (q && !controller) send(q); });
+  $("newChat").addEventListener("click", () => {
+    if (controller) controller.abort();
+    sessionId = newSessionId();
+    log.innerHTML = '<div class="empty" id="empty"><div class="big">ARGUS</div>New conversation.</div>';
+  });
+
+  const dlg = $("settings");
+  function openSettings() {
+    $("url").value = cfg.url; $("key").value = cfg.key;
+    $("remember").checked = !!(localStorage.getItem && localStorage.getItem("argus_key"));
+    $("testResult").textContent = "";
+    dlg.showModal();
+  }
+  $("openSettings").addEventListener("click", openSettings);
+  $("cancel").addEventListener("click", () => dlg.close());
+  $("disconnect").addEventListener("click", () => {
+    ["argus_url", "argus_key"].forEach(k => store.del(k));
+    cfg = { url: "", key: "" }; setStatus("", "not connected"); dlg.close();
+  });
+  $("save").addEventListener("click", async () => {
+    let url = $("url").value.trim().replace(/\/+$/, "");
+    if (url && !/^https?:\/\//.test(url)) url = "https://" + url;
+    cfg = { url, key: $("key").value.trim() };
+    $("testResult").textContent = "Testing…";
+    const ok = await testConnection();
+    if (ok) {
+      const persist = $("remember").checked;
+      store.set("argus_url", cfg.url, persist); store.set("argus_key", cfg.key, persist);
+      dlg.close();
+    } else {
+      $("testResult").textContent = $("statusText").textContent === "key rejected"
+        ? "The key was rejected. Copy it again from the setup output."
+        : "Couldn't connect. Check that Hermes is running and the address is right.";
+    }
+  });
+
+  if (cfg.url && cfg.key) testConnection(); else openSettings();
+  setInterval(() => { if (cfg.url && cfg.key && !controller) testConnection(); }, 60000);
+})();
+</script>
+</body>
+</html>
