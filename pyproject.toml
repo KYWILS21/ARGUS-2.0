@@ -1,0 +1,29 @@
+[project]
+name = "argus-lib"
+version = "0.1.0"
+description = "ARGUS 2.0 helpers used by Kyle's Hermes Agent skills"
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.27,<1",
+  "pandas>=2.2,<4",
+  "duckdb>=1.1,<2",
+  "matplotlib>=3.8,<4",
+  "openpyxl>=3.1,<4",
+  # Used by `argus approve` to send email through the Google Workspace skill
+  "google-api-python-client>=2.100,<3",
+  "google-auth>=2.20,<3",
+  "google-auth-oauthlib>=1.1,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+argus = "argus_lib.approve:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["argus_lib"]
